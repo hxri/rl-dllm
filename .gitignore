@@ -1,0 +1,10 @@
+checkpoints/
+outputs/
+__pycache__/
+*.egg-info/
+.eggs/
+dist/
+build/
+*.pyc
+.env
+wandb/

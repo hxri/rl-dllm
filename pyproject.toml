@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rl-diffusion-decoding"
+version = "0.1.0"
+description = "RL-Guided Diffusion Decoding for Text Generation"
+requires-python = ">=3.10"
+dependencies = [
+    "torch>=2.0",
+    "transformers>=4.30",
+    "datasets>=2.14",
+    "pyyaml",
+    "tqdm",
+    "nltk",
+]
+
+[project.optional-dependencies]
+dev = ["wandb"]
+
+[tool.setuptools.packages.find]
+include = ["src*"]
