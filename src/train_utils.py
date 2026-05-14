@@ -49,7 +49,11 @@ def load_checkpoint(
     device: torch.device = torch.device("cpu"),
 ) -> dict:
     state = torch.load(path, map_location=device, weights_only=False)
-    model.load_state_dict(state["model_state_dict"])
+    state_dict = state["model_state_dict"]
+    # Strip _orig_mod. prefix added by torch.compile when saving
+    if any(k.startswith("_orig_mod.") for k in state_dict):
+        state_dict = {k.removeprefix("_orig_mod."): v for k, v in state_dict.items()}
+    model.load_state_dict(state_dict)
     if optimizer is not None and "optimizer_state_dict" in state:
         optimizer.load_state_dict(state["optimizer_state_dict"])
     return state

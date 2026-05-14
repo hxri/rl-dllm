@@ -101,7 +101,7 @@ class DenoisingPolicy(nn.Module):
             p = probs_clamped[b, masked_pos]
             a = actions[b, masked_pos].float()
             lp = a * torch.log(p) + (1 - a) * torch.log(1 - p)
-            log_probs[b] = lp.sum()
+            log_probs[b] = lp.mean() if lp.numel() > 0 else torch.tensor(0.0, device=device)
 
         return actions, log_probs
 
@@ -117,16 +117,25 @@ class DenoisingPolicy(nn.Module):
 
         B = hidden_states.shape[0]
         device = hidden_states.device
-        log_probs = torch.zeros(B, device=device)
-        entropy = torch.zeros(B, device=device)
+        log_probs_list: list[torch.Tensor] = []
+        entropy_list: list[torch.Tensor] = []
 
         for b in range(B):
             masked_pos = mask[b]
             p = probs_clamped[b, masked_pos]
             a = actions[b, masked_pos].float()
             lp = a * torch.log(p) + (1 - a) * torch.log(1 - p)
-            log_probs[b] = lp.sum()
+            if lp.numel() > 0:
+                log_probs_list.append(lp.mean())
+            else:
+                log_probs_list.append(torch.zeros((), device=device))
             ent = -(p * torch.log(p) + (1 - p) * torch.log(1 - p))
-            entropy[b] = ent.mean() if ent.numel() > 0 else torch.tensor(0.0)
+            if ent.numel() > 0:
+                entropy_list.append(ent.mean())
+            else:
+                entropy_list.append(torch.zeros((), device=device))
+
+        log_probs = torch.stack(log_probs_list, dim=0)
+        entropy = torch.stack(entropy_list, dim=0)
 
         return log_probs, value, entropy

@@ -16,18 +16,18 @@ diffusion:
 
 data:
   dataset: wikitext
-  dataset_config: wikitext-2-raw-v1
+  dataset_config: wikitext-103-raw-v1
   max_seq_len: 128
   min_seq_len: 16
 
 pretrain:
   lr: 3.0e-4
   batch_size: 256
-  num_epochs: 30
-  warmup_steps: 500
+  num_epochs: 200
+  warmup_steps: 4000
   weight_decay: 0.01
-  eval_every: 200
-  save_every: 1000
+  eval_every: 1000
+  save_every: 5000
   mask_ratio_min: 0.1
   mask_ratio_max: 0.9
 

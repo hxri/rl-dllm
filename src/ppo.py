@@ -107,7 +107,8 @@ class PPOTrainer:
                 adv = advantages[s]
                 adv = (adv - adv.mean()) / (adv.std() + 1e-8)
 
-                ratio = torch.exp(new_log_probs - old_log_probs[s])
+                log_ratio = (new_log_probs - old_log_probs[s]).clamp(-5.0, 5.0)
+                ratio = torch.exp(log_ratio)
                 surr1 = ratio * adv
                 surr2 = torch.clamp(
                     ratio, 1.0 - self.config.clip_eps, 1.0 + self.config.clip_eps
@@ -134,7 +135,7 @@ class PPOTrainer:
                 self.scaler.update()
 
                 with torch.no_grad():
-                    approx_kl = (old_log_probs[s] - new_log_probs).mean().item()
+                    approx_kl = ((ratio - 1) - log_ratio).mean().item()
 
                 total_policy_loss += policy_loss.item()
                 total_value_loss += value_loss.item()

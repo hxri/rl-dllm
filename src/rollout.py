@@ -71,7 +71,13 @@ class RolloutGenerator:
                 unmask_probs, mask & ~done.unsqueeze(1)
             )
 
-            predicted_tokens = logits.argmax(dim=-1)
+            temperature = getattr(self.config, "temperature", 1.0)
+            if temperature <= 0.0:
+                predicted_tokens = logits.argmax(dim=-1)
+            else:
+                predicted_tokens = torch.multinomial(
+                    torch.softmax(logits.view(-1, logits.size(-1)) / temperature, dim=-1), 1
+                ).view(logits.shape[:-1])
             x_t = x_t.clone()
             x_t[actions] = predicted_tokens[actions]
             mask = mask & ~actions
@@ -88,7 +94,13 @@ class RolloutGenerator:
             mask_ratio = mask.float().mean(dim=-1)
             t_equiv = self.diffusion.mask_ratio_to_timestep(mask_ratio).clamp(min=1)
             logits = self.backbone(x_t, t_equiv)
-            predicted_tokens = logits.argmax(dim=-1)
+            temperature = getattr(self.config, "temperature", 1.0)
+            if temperature <= 0.0:
+                predicted_tokens = logits.argmax(dim=-1)
+            else:
+                predicted_tokens = torch.multinomial(
+                    torch.softmax(logits.view(-1, logits.size(-1)) / temperature, dim=-1), 1
+                ).view(logits.shape[:-1])
             x_t[mask] = predicted_tokens[mask]
 
         reward = self.reward_model.score(x_t)
@@ -132,7 +144,13 @@ class RolloutGenerator:
                     mask[b, positions] = False
             else:
                 actions, _ = self.policy.sample_actions(unmask_probs, mask)
-                predicted_tokens = logits.argmax(dim=-1)
+                temperature = getattr(self.config, "temperature", 1.0)
+                if temperature <= 0.0:
+                    predicted_tokens = logits.argmax(dim=-1)
+                else:
+                    predicted_tokens = torch.multinomial(
+                        torch.softmax(logits.view(-1, logits.size(-1)) / temperature, dim=-1), 1
+                    ).view(logits.shape[:-1])
                 x_t[actions] = predicted_tokens[actions]
                 mask = mask & ~actions
 
@@ -140,6 +158,13 @@ class RolloutGenerator:
             mask_ratio = mask.float().mean(dim=-1)
             t_equiv = self.diffusion.mask_ratio_to_timestep(mask_ratio).clamp(min=1)
             logits = self.backbone(x_t, t_equiv)
-            x_t[mask] = logits.argmax(dim=-1)[mask]
+            temperature = getattr(self.config, "temperature", 1.0)
+            if temperature <= 0.0:
+                predicted_tokens = logits.argmax(dim=-1)
+            else:
+                predicted_tokens = torch.multinomial(
+                    torch.softmax(logits.view(-1, logits.size(-1)) / temperature, dim=-1), 1
+                ).view(logits.shape[:-1])
+            x_t[mask] = predicted_tokens[mask]
 
         return x_t

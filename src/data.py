@@ -9,12 +9,16 @@ from src.config import DataConfig
 class WikiTextDataset(Dataset):
     def __init__(self, split: str, tokenizer: GPT2Tokenizer, config: DataConfig):
         raw = load_dataset(config.dataset, config.dataset_config, split=split)
+        texts = [row["text"].strip() for row in raw if row["text"].strip()]
+        batch_enc = tokenizer(
+            texts,
+            truncation=False,
+            max_length=None,
+            return_attention_mask=False,
+            return_token_type_ids=False,
+        )
         all_ids = []
-        for row in raw:
-            text = row["text"].strip()
-            if len(text) == 0:
-                continue
-            ids = tokenizer.encode(text)
+        for ids in batch_enc["input_ids"]:
             all_ids.extend(ids)
 
         self.sequences = []
